@@ -1632,7 +1632,6 @@ public class ReaderTest {
                         examples:
                           subscriptionId_1:
                             summary: Subscription number 12345
-                            description: subscriptionId_1
                             value: 12345
                             externalValue: Subscription external value 1
                             $ref: "#/components/examples/Id"
