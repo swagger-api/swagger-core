@@ -5,13 +5,16 @@ import tools.jackson.databind.node.BooleanNode;
 import tools.jackson.databind.node.IntNode;
 import com.google.common.collect.ImmutableMap;
 import io.swagger.v3.oas.annotations.ExternalDocumentation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.StringToClassMapItem;
 import io.swagger.v3.oas.annotations.extensions.Extension;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.DependentRequired;
 import io.swagger.v3.oas.annotations.media.DiscriminatorMapping;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.examples.Example;
 import io.swagger.v3.oas.models.media.Schema;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
@@ -988,5 +991,47 @@ public class AnnotationsUtilsTest {
 
     enum Foo {
         FOO, BAR;
+    }
+
+    @Parameter(examples = @ExampleObject(name = "first", ref = "MyExample"))
+    private static String referencedExample;
+
+    @Parameter(examples = @ExampleObject(name = "first", ref = "MyExample", description = "Explicit description", summary = "Explicit summary"))
+    private static String referencedExampleWithDescription;
+
+    @Parameter(examples = @ExampleObject(name = "first", value = "{\"id\": 1}"))
+    private static String inlineExample;
+
+    @Test(description = "a referenced example does not get its name as description (#5431)")
+    public void referencedExampleHasNoDescriptionFromName() {
+        Example example = AnnotationsUtils.getExample(exampleObject("referencedExample")).get();
+
+        assertEquals(example.get$ref(), "#/components/examples/MyExample");
+        assertNull(example.getDescription());
+    }
+
+    @Test(description = "a referenced example keeps an explicitly given description and summary (#5431)")
+    public void referencedExampleKeepsExplicitDescription() {
+        Example example = AnnotationsUtils.getExample(exampleObject("referencedExampleWithDescription")).get();
+
+        assertEquals(example.get$ref(), "#/components/examples/MyExample");
+        assertEquals(example.getDescription(), "Explicit description");
+        assertEquals(example.getSummary(), "Explicit summary");
+    }
+
+    @Test(description = "an inline example still gets its name as description (#5431)")
+    public void inlineExampleStillUsesNameAsDescription() {
+        Example example = AnnotationsUtils.getExample(exampleObject("inlineExample")).get();
+
+        assertNull(example.get$ref());
+        assertEquals(example.getDescription(), "first");
+    }
+
+    private static ExampleObject exampleObject(String fieldName) {
+        try {
+            return AnnotationsUtilsTest.class.getDeclaredField(fieldName).getAnnotation(Parameter.class).examples()[0];
+        } catch (NoSuchFieldException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }
