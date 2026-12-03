@@ -2,13 +2,20 @@ package io.swagger.v3.core.resolving;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.core.converter.ModelConverters;
+import io.swagger.v3.core.jackson.ModelResolver;
 import io.swagger.v3.core.matchers.SerializationMatchers;
+import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.models.media.Schema;
 import org.testng.annotations.Test;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.ObjectMapper;
 
 import jakarta.validation.constraints.*;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+
+import static org.testng.Assert.assertEquals;
 
 public class JavaRecordTest {
 
@@ -142,6 +149,49 @@ public class JavaRecordTest {
     public record JavaRecordWithJsonPropertyAnnotationNotMatchingFieldName(
             @JsonProperty("listOfStrings") List<@Size(min = 1, max = 5) String> stringList
     ) {
+    }
+
+    @Test
+    public void testJavaRecordWithBeanValidationOnOptionalTypeArgument() {
+        String expectedYaml = """
+                JavaRecordWithAnnotationsOnOptionalType:
+                  type: object
+                  properties:
+                    name:
+                      maxLength: 10
+                      minLength: 1
+                      type: string
+                    email:
+                      pattern: (.+?)@(.+?)
+                      type: string
+                    id:
+                      maximum: 10000
+                      minimum: 1
+                      type: integer
+                      format: int32""";
+
+        Map<String, Schema> stringSchemaMap = ModelConverters.getInstance(false).readAll(JavaRecordWithAnnotationsOnOptionalType.class);
+        SerializationMatchers.assertEqualsToYaml(stringSchemaMap, expectedYaml);
+    }
+
+    public record JavaRecordWithAnnotationsOnOptionalType(
+            Optional<@Size(min = 1, max = 10) String> name,
+            Optional<@Pattern(regexp = "(.+?)@(.+?)") String> email,
+            Optional<@Min(1) @Max(10000) Integer> id
+    ) {
+    }
+
+    @Test
+    public void testJavaRecordBeanValidationOnTypeArgumentsWithoutLinkedFields() {
+        ObjectMapper mapper = Json.mapper().rebuild()
+                .disable(MapperFeature.INFER_PROPERTY_MUTATORS)
+                .build();
+        ModelConverters converters = new ModelConverters();
+        converters.addConverter(new ModelResolver(mapper));
+
+        for (Class<?> type : List.of(JavaRecordWithAnnotationsOnGenericType.class, JavaRecordWithAnnotationsOnOptionalType.class)) {
+            assertEquals(converters.readAll(type), ModelConverters.getInstance(false).readAll(type));
+        }
     }
 
 }
