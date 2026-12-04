@@ -1,5 +1,8 @@
 {
     "AnimalClass": {
+        "required": [
+            "type"
+        ],
         "type": "object",
         "properties": {
             "name": {
@@ -27,6 +30,12 @@
                     },
                     "lastName": {
                         "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "human"
+                        ]
                     }
                 }
             }
@@ -43,7 +52,10 @@
                 "properties": {
                     "type": {
                         "type": "string",
-                        "description": "The pet type"
+                        "description": "The pet type",
+                        "enum": [
+                            "pet"
+                        ]
                     },
                     "name": {
                         "type": "string",
