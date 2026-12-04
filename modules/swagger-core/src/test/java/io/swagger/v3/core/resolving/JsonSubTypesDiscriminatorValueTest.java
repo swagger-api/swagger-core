@@ -25,7 +25,7 @@ import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.fail;
 
 /**
- * A subtype registered via {@code @JsonSubTypes} with {@code JsonTypeInfo.Id.NAME} / {@code As.PROPERTY}
+ * A subtype registered via {@code @JsonSubTypes} with {@code JsonTypeInfo.Id.NAME} / {@code As.PROPERTY} or {@code As.EXISTING_PROPERTY}
  * can only ever carry its own type name in the type id property, so its schema should pin that value
  * (single-entry enum, or const in OAS 3.1).
  */
@@ -38,6 +38,10 @@ public class JsonSubTypesDiscriminatorValueTest extends SwaggerTestBase {
                 {Vehicle.class, Car.class, Bike.class, true},
                 {AbstractVehicle.class, AbstractCar.class, AbstractBike.class, false},
                 {AbstractVehicle.class, AbstractCar.class, AbstractBike.class, true},
+                {ExistingPropertyVehicle.class, ExistingPropertyCar.class, ExistingPropertyBike.class, false},
+                {ExistingPropertyVehicle.class, ExistingPropertyCar.class, ExistingPropertyBike.class, true},
+                {AbstractExistingPropertyVehicle.class, AbstractExistingPropertyCar.class, AbstractExistingPropertyBike.class, false},
+                {AbstractExistingPropertyVehicle.class, AbstractExistingPropertyCar.class, AbstractExistingPropertyBike.class, true},
         };
     }
 
@@ -211,5 +215,64 @@ public class JsonSubTypesDiscriminatorValueTest extends SwaggerTestBase {
     public static class AbstractBike extends AbstractVehicle {
         public boolean electric;
         public int gears;
+    }
+
+    // --- EXISTING_PROPERTY, type id property declared on the parent (interface) ---
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXISTING_PROPERTY, property = "type")
+    @JsonSubTypes({
+            @JsonSubTypes.Type(value = ExistingPropertyCar.class, name = "car"),
+            @JsonSubTypes.Type(value = ExistingPropertyBike.class, name = "bike")
+    })
+    public interface ExistingPropertyVehicle {
+        String getType();
+    }
+
+    public static class ExistingPropertyCar implements ExistingPropertyVehicle {
+        public String brand;
+        public int doors;
+
+        @Override
+        public String getType() {
+            return "car";
+        }
+    }
+
+    public static class ExistingPropertyBike implements ExistingPropertyVehicle {
+        public boolean electric;
+        public int gears;
+
+        @Override
+        public String getType() {
+            return "bike";
+        }
+    }
+
+    // --- EXISTING_PROPERTY, type id property declared only on the subtypes (abstract class) ---
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXISTING_PROPERTY, property = "type")
+    @JsonSubTypes({
+            @JsonSubTypes.Type(value = AbstractExistingPropertyCar.class, name = "car"),
+            @JsonSubTypes.Type(value = AbstractExistingPropertyBike.class, name = "bike")
+    })
+    public abstract static class AbstractExistingPropertyVehicle {
+    }
+
+    public static class AbstractExistingPropertyCar extends AbstractExistingPropertyVehicle {
+        public String brand;
+        public int doors;
+
+        public String getType() {
+            return "car";
+        }
+    }
+
+    public static class AbstractExistingPropertyBike extends AbstractExistingPropertyVehicle {
+        public boolean electric;
+        public int gears;
+
+        public String getType() {
+            return "bike";
+        }
     }
 }
