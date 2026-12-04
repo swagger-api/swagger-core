@@ -1,5 +1,8 @@
 {
     "AnimalWithSchemaSubtypes": {
+        "required": [
+            "type"
+        ],
         "type": "object",
         "properties": {
             "name": {
