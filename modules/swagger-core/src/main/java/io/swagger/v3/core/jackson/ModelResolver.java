@@ -1315,6 +1315,9 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
     }
 
     private boolean isSubtype(AnnotatedClass childClass, Class<?> parentClass) {
+        if (!parentClass.isAssignableFrom(childClass.getRawType())) {
+            return false;
+        }
         final AnnotatedClass parentDesc = _mapper._serializationContext().introspectClassAnnotations(parentClass);
         List<NamedType> subTypes = _intr().findSubtypes(_mapper.serializationConfig(), parentDesc);
         if (subTypes == null) {
