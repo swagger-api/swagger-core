@@ -25,9 +25,9 @@ import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.fail;
 
 /**
- * A subtype registered via {@code @JsonSubTypes} with {@code JsonTypeInfo.Id.NAME} / {@code As.PROPERTY} or {@code As.EXISTING_PROPERTY}
- * can only ever carry its own type name in the type id property, so its schema should pin that value
- * (single-entry enum, or const in OAS 3.1).
+ * A subtype registered via {@code @JsonSubTypes} with {@code JsonTypeInfo.Id.NAME} and {@code As.PROPERTY},
+ * {@code As.EXISTING_PROPERTY} or (on a class) {@code As.EXTERNAL_PROPERTY} can only ever carry its own type name
+ * in the type id property, so its schema should pin that value (single-entry enum, or const in OAS 3.1).
  */
 public class JsonSubTypesDiscriminatorValueTest extends SwaggerTestBase {
 
@@ -42,7 +42,23 @@ public class JsonSubTypesDiscriminatorValueTest extends SwaggerTestBase {
                 {ExistingPropertyVehicle.class, ExistingPropertyCar.class, ExistingPropertyBike.class, true},
                 {AbstractExistingPropertyVehicle.class, AbstractExistingPropertyCar.class, AbstractExistingPropertyBike.class, false},
                 {AbstractExistingPropertyVehicle.class, AbstractExistingPropertyCar.class, AbstractExistingPropertyBike.class, true},
+                {ExternalPropertyVehicle.class, ExternalPropertyCar.class, ExternalPropertyBike.class, false},
+                {ExternalPropertyVehicle.class, ExternalPropertyCar.class, ExternalPropertyBike.class, true},
         };
+    }
+
+    /**
+     * On a class, Jackson treats {@code As.EXTERNAL_PROPERTY} as {@code As.PROPERTY}: the type id is written into
+     * the bean itself, which is why it is covered by the schema tests above.
+     */
+    @Test
+    public void externalPropertyOnClassWritesTypeIdIntoBean() throws Exception {
+        ExternalPropertyCar car = new ExternalPropertyCar();
+        car.brand = "x";
+
+        String json = mapper().writeValueAsString(car);
+
+        assertEquals(json, "{\"type\":\"car\",\"brand\":\"x\",\"doors\":0}");
     }
 
     @Test(dataProvider = "parents")
@@ -274,5 +290,25 @@ public class JsonSubTypesDiscriminatorValueTest extends SwaggerTestBase {
         public String getType() {
             return "bike";
         }
+    }
+
+    // --- EXTERNAL_PROPERTY on a class (Jackson falls back to PROPERTY) ---
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXTERNAL_PROPERTY, property = "type")
+    @JsonSubTypes({
+            @JsonSubTypes.Type(value = ExternalPropertyCar.class, name = "car"),
+            @JsonSubTypes.Type(value = ExternalPropertyBike.class, name = "bike")
+    })
+    public abstract static class ExternalPropertyVehicle {
+    }
+
+    public static class ExternalPropertyCar extends ExternalPropertyVehicle {
+        public String brand;
+        public int doors;
+    }
+
+    public static class ExternalPropertyBike extends ExternalPropertyVehicle {
+        public boolean electric;
+        public int gears;
     }
 }
