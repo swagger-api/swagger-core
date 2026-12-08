@@ -54,7 +54,11 @@ public class Ticket3063Test extends SwaggerTestBase {
                 "      additionalPropertyWhichShouldBeThere:\n" +
                 "        type: integer\n" +
                 "        description: Test\n" +
-                "        format: int32";
+                "        format: int32\n" +
+                "      type:\n" +
+                "        type: string\n" +
+                "        enum:\n" +
+                "        - SubClass";
 
         SerializationMatchers.assertEqualsToYaml(context.getDefinedModels(), yaml);
     }

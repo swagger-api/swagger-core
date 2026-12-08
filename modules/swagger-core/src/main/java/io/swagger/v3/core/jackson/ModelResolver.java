@@ -2104,6 +2104,7 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
                 composedSchema.addAllOfItem(refSchema);
             }
             removeParentProperties(composedSchema, model);
+            addTypeIdProperty(composedSchema, beanClass, subtype);
             if (!composedModelPropertiesAsSibling) {
                 if (composedSchema.getAllOf() != null && !composedSchema.getAllOf().isEmpty()) {
                     if (composedSchema.getProperties() != null && !composedSchema.getProperties().isEmpty()) {
@@ -2151,6 +2152,40 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
 
         // Replace parent model in context with oneOf schema
         context.defineModel(model.getName(), oneOfSchema, new AnnotatedType().type(beanClass), null);
+    }
+
+    /**
+     * With {@code @JsonTypeInfo(use = NAME)} on the parent and the type id written into the bean, a named subtype
+     * can only carry its own type name in the type id property, so pin it to that single value. A property the
+     * subtype already declares is reused; explicitly declared allowed values or a $ref are left untouched.
+     */
+    private void addTypeIdProperty(Schema subtypeSchema, Class<?> parentClass, NamedType subtype) {
+        JsonTypeInfo typeInfo = parentClass.getDeclaredAnnotation(JsonTypeInfo.class);
+        if (typeInfo == null
+                || !JsonTypeInfo.Id.NAME.equals(typeInfo.use())
+                || !isTypeIdInBean(typeInfo)
+                || StringUtils.isBlank(typeInfo.property())
+                || StringUtils.isBlank(subtype.getName())) {
+            return;
+        }
+        Map<String, Schema> properties = subtypeSchema.getProperties();
+        Schema typeIdSchema = properties == null ? null : properties.get(typeInfo.property());
+        if (typeIdSchema == null) {
+            typeIdSchema = openapi31 ? new JsonSchema().typesItem("string") : new StringSchema();
+            subtypeSchema.addProperties(typeInfo.property(), typeIdSchema);
+        }
+        if (typeIdSchema.get$ref() == null && typeIdSchema.getEnum() == null && typeIdSchema.getConst() == null) {
+            typeIdSchema.addEnumItemObject(subtype.getName());
+        }
+    }
+
+    /**
+     * Only the wrapper variants keep the type id out of the bean. EXTERNAL_PROPERTY counts as in the bean because
+     * Jackson treats it as PROPERTY when declared on a class, which is the only place it is read from here.
+     */
+    private static boolean isTypeIdInBean(JsonTypeInfo typeInfo) {
+        return !JsonTypeInfo.As.WRAPPER_OBJECT.equals(typeInfo.include())
+                && !JsonTypeInfo.As.WRAPPER_ARRAY.equals(typeInfo.include());
     }
 
     private void removeSelfFromSubTypes(List<NamedType> types, BeanDescription bean) {
@@ -2756,12 +2791,15 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
                 if (StringUtils.isNotBlank(model.get$ref())) {
                     modelToUpdate = context.getDefinedModels().get(model.get$ref().substring(SCHEMA_COMPONENT_PREFIX));
                 }
-                if (modelToUpdate.getProperties() == null || !modelToUpdate.getProperties().keySet().contains(typeInfoProp)) {
+                boolean declared = modelToUpdate.getProperties() != null && modelToUpdate.getProperties().containsKey(typeInfoProp);
+                if (!declared) {
                     Schema discriminatorSchema = openapi31 ? new JsonSchema().typesItem("string").name(typeInfoProp) : new StringSchema().name(typeInfoProp);
                     modelToUpdate.addProperties(typeInfoProp, discriminatorSchema);
-                    if (modelToUpdate.getRequired() == null || !modelToUpdate.getRequired().contains(typeInfoProp)) {
-                        modelToUpdate.addRequiredItem(typeInfoProp);
-                    }
+                }
+                // a bean's own property is only the type id (and thus required) if the type id is written into the bean
+                if ((!declared || isTypeIdInBean(typeInfo))
+                        && (modelToUpdate.getRequired() == null || !modelToUpdate.getRequired().contains(typeInfoProp))) {
+                    modelToUpdate.addRequiredItem(typeInfoProp);
                 }
             }
         }
