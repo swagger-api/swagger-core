@@ -619,7 +619,7 @@
         <failsafe-plugin-version>3.6.1</failsafe-plugin-version>
         <validation-api-version>2.0.1.Final</validation-api-version>
         <powermock.version>2.0.9</powermock.version>
-        <mockito-version>5.24.0</mockito-version>
+        <mockito-version>5.25.0</mockito-version>
         <jakarta.xml.bind-api-version>2.3.3</jakarta.xml.bind-api-version>
     </properties>
 </project>
