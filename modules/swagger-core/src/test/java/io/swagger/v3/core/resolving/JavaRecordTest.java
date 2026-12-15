@@ -194,4 +194,103 @@ public class JavaRecordTest {
         }
     }
 
+    @Test
+    public void testItemLevelSizeDoesNotLeakOntoArrayWithoutLinkedFields() {
+        String expectedYaml = """
+                JavaRecordWithOnlyItemLevelSize:
+                  type: object
+                  properties:
+                    tags:
+                      type: array
+                      items:
+                        maxLength: 5
+                        minLength: 0
+                        type: string""";
+
+        ObjectMapper mapper = Json.mapper().rebuild()
+                .disable(MapperFeature.INFER_PROPERTY_MUTATORS)
+                .build();
+        ModelConverters converters = new ModelConverters();
+        converters.addConverter(new ModelResolver(mapper));
+
+        SerializationMatchers.assertEqualsToYaml(converters.readAll(JavaRecordWithOnlyItemLevelSize.class), expectedYaml);
+        SerializationMatchers.assertEqualsToYaml(ModelConverters.getInstance(false).readAll(JavaRecordWithOnlyItemLevelSize.class), expectedYaml);
+    }
+
+    public record JavaRecordWithOnlyItemLevelSize(
+            List<@Size(max = 5) String> tags
+    ) {
+    }
+
+    @Test
+    public void testJavaRecordWithNotNullOnOptionalTypeArgument() {
+        String expectedYaml = """
+                JavaRecordWithNotNullOnOptionalType:
+                  required:
+                  - name
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    nick:
+                      type: string""";
+
+        Map<String, Schema> stringSchemaMap = ModelConverters.getInstance(false).readAll(JavaRecordWithNotNullOnOptionalType.class);
+        SerializationMatchers.assertEqualsToYaml(stringSchemaMap, expectedYaml);
+
+        assertSamePropertiesAsClass(JavaRecordWithNotNullOnOptionalType.class, ClassWithNotNullOnOptionalType.class);
+    }
+
+    public record JavaRecordWithNotNullOnOptionalType(
+            Optional<@NotNull String> name,
+            Optional<String> nick
+    ) {
+    }
+
+    public static class ClassWithNotNullOnOptionalType {
+        public Optional<@NotNull String> name;
+        public Optional<String> nick;
+    }
+
+    @Test
+    public void testJavaRecordWithLimitsOnPropertyAndOnOptionalTypeArgument() {
+        String expectedYaml = """
+                JavaRecordWithLimitsOnPropertyAndOptionalTypeArgument:
+                  type: object
+                  properties:
+                    sizeOnBoth:
+                      maxLength: 5
+                      minLength: 0
+                      type: string
+                    schemaAndSize:
+                      maxLength: 5
+                      minLength: 0
+                      type: string""";
+
+        Map<String, Schema> stringSchemaMap = ModelConverters.getInstance(false).readAll(JavaRecordWithLimitsOnPropertyAndOptionalTypeArgument.class);
+        SerializationMatchers.assertEqualsToYaml(stringSchemaMap, expectedYaml);
+
+        assertSamePropertiesAsClass(JavaRecordWithLimitsOnPropertyAndOptionalTypeArgument.class, ClassWithLimitsOnPropertyAndOptionalTypeArgument.class);
+    }
+
+    public record JavaRecordWithLimitsOnPropertyAndOptionalTypeArgument(
+            @Size(max = 3) Optional<@Size(max = 5) String> sizeOnBoth,
+            @io.swagger.v3.oas.annotations.media.Schema(maxLength = 2) Optional<@Size(max = 5) String> schemaAndSize
+    ) {
+    }
+
+    public static class ClassWithLimitsOnPropertyAndOptionalTypeArgument {
+        @Size(max = 3)
+        public Optional<@Size(max = 5) String> sizeOnBoth;
+        @io.swagger.v3.oas.annotations.media.Schema(maxLength = 2)
+        public Optional<@Size(max = 5) String> schemaAndSize;
+    }
+
+    private static void assertSamePropertiesAsClass(Class<?> recordType, Class<?> classType) {
+        Schema recordSchema = ModelConverters.getInstance(false).readAll(recordType).get(recordType.getSimpleName());
+        Schema classSchema = ModelConverters.getInstance(false).readAll(classType).get(classType.getSimpleName());
+        assertEquals(Json.pretty(recordSchema.getProperties()), Json.pretty(classSchema.getProperties()));
+        assertEquals(recordSchema.getRequired(), classSchema.getRequired());
+    }
+
 }
