@@ -1,6 +1,6 @@
 package io.swagger.v3.core.oas.models;
 
-import javax.annotation.Nonnull;
+import jakarta.annotation.Nonnull;
 import javax.validation.constraints.DecimalMax;
 import javax.validation.constraints.DecimalMin;
 import javax.validation.constraints.Email;
