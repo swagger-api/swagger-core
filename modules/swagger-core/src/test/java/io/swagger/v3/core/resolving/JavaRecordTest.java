@@ -2,13 +2,20 @@ package io.swagger.v3.core.resolving;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.core.converter.ModelConverters;
+import io.swagger.v3.core.jackson.ModelResolver;
 import io.swagger.v3.core.matchers.SerializationMatchers;
+import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.models.media.Schema;
 import org.testng.annotations.Test;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.ObjectMapper;
 
 import jakarta.validation.constraints.*;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+
+import static org.testng.Assert.assertEquals;
 
 public class JavaRecordTest {
 
@@ -142,6 +149,148 @@ public class JavaRecordTest {
     public record JavaRecordWithJsonPropertyAnnotationNotMatchingFieldName(
             @JsonProperty("listOfStrings") List<@Size(min = 1, max = 5) String> stringList
     ) {
+    }
+
+    @Test
+    public void testJavaRecordWithBeanValidationOnOptionalTypeArgument() {
+        String expectedYaml = """
+                JavaRecordWithAnnotationsOnOptionalType:
+                  type: object
+                  properties:
+                    name:
+                      maxLength: 10
+                      minLength: 1
+                      type: string
+                    email:
+                      pattern: (.+?)@(.+?)
+                      type: string
+                    id:
+                      maximum: 10000
+                      minimum: 1
+                      type: integer
+                      format: int32""";
+
+        Map<String, Schema> stringSchemaMap = ModelConverters.getInstance(false).readAll(JavaRecordWithAnnotationsOnOptionalType.class);
+        SerializationMatchers.assertEqualsToYaml(stringSchemaMap, expectedYaml);
+    }
+
+    public record JavaRecordWithAnnotationsOnOptionalType(
+            Optional<@Size(min = 1, max = 10) String> name,
+            Optional<@Pattern(regexp = "(.+?)@(.+?)") String> email,
+            Optional<@Min(1) @Max(10000) Integer> id
+    ) {
+    }
+
+    @Test
+    public void testJavaRecordBeanValidationOnTypeArgumentsWithoutLinkedFields() {
+        ObjectMapper mapper = Json.mapper().rebuild()
+                .disable(MapperFeature.INFER_PROPERTY_MUTATORS)
+                .build();
+        ModelConverters converters = new ModelConverters();
+        converters.addConverter(new ModelResolver(mapper));
+
+        for (Class<?> type : List.of(JavaRecordWithAnnotationsOnGenericType.class, JavaRecordWithAnnotationsOnOptionalType.class)) {
+            assertEquals(converters.readAll(type), ModelConverters.getInstance(false).readAll(type));
+        }
+    }
+
+    @Test
+    public void testItemLevelSizeDoesNotLeakOntoArrayWithoutLinkedFields() {
+        String expectedYaml = """
+                JavaRecordWithOnlyItemLevelSize:
+                  type: object
+                  properties:
+                    tags:
+                      type: array
+                      items:
+                        maxLength: 5
+                        minLength: 0
+                        type: string""";
+
+        ObjectMapper mapper = Json.mapper().rebuild()
+                .disable(MapperFeature.INFER_PROPERTY_MUTATORS)
+                .build();
+        ModelConverters converters = new ModelConverters();
+        converters.addConverter(new ModelResolver(mapper));
+
+        SerializationMatchers.assertEqualsToYaml(converters.readAll(JavaRecordWithOnlyItemLevelSize.class), expectedYaml);
+        SerializationMatchers.assertEqualsToYaml(ModelConverters.getInstance(false).readAll(JavaRecordWithOnlyItemLevelSize.class), expectedYaml);
+    }
+
+    public record JavaRecordWithOnlyItemLevelSize(
+            List<@Size(max = 5) String> tags
+    ) {
+    }
+
+    @Test
+    public void testJavaRecordWithNotNullOnOptionalTypeArgument() {
+        String expectedYaml = """
+                JavaRecordWithNotNullOnOptionalType:
+                  required:
+                  - name
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    nick:
+                      type: string""";
+
+        Map<String, Schema> stringSchemaMap = ModelConverters.getInstance(false).readAll(JavaRecordWithNotNullOnOptionalType.class);
+        SerializationMatchers.assertEqualsToYaml(stringSchemaMap, expectedYaml);
+
+        assertSamePropertiesAsClass(JavaRecordWithNotNullOnOptionalType.class, ClassWithNotNullOnOptionalType.class);
+    }
+
+    public record JavaRecordWithNotNullOnOptionalType(
+            Optional<@NotNull String> name,
+            Optional<String> nick
+    ) {
+    }
+
+    public static class ClassWithNotNullOnOptionalType {
+        public Optional<@NotNull String> name;
+        public Optional<String> nick;
+    }
+
+    @Test
+    public void testJavaRecordWithLimitsOnPropertyAndOnOptionalTypeArgument() {
+        String expectedYaml = """
+                JavaRecordWithLimitsOnPropertyAndOptionalTypeArgument:
+                  type: object
+                  properties:
+                    sizeOnBoth:
+                      maxLength: 5
+                      minLength: 0
+                      type: string
+                    schemaAndSize:
+                      maxLength: 5
+                      minLength: 0
+                      type: string""";
+
+        Map<String, Schema> stringSchemaMap = ModelConverters.getInstance(false).readAll(JavaRecordWithLimitsOnPropertyAndOptionalTypeArgument.class);
+        SerializationMatchers.assertEqualsToYaml(stringSchemaMap, expectedYaml);
+
+        assertSamePropertiesAsClass(JavaRecordWithLimitsOnPropertyAndOptionalTypeArgument.class, ClassWithLimitsOnPropertyAndOptionalTypeArgument.class);
+    }
+
+    public record JavaRecordWithLimitsOnPropertyAndOptionalTypeArgument(
+            @Size(max = 3) Optional<@Size(max = 5) String> sizeOnBoth,
+            @io.swagger.v3.oas.annotations.media.Schema(maxLength = 2) Optional<@Size(max = 5) String> schemaAndSize
+    ) {
+    }
+
+    public static class ClassWithLimitsOnPropertyAndOptionalTypeArgument {
+        @Size(max = 3)
+        public Optional<@Size(max = 5) String> sizeOnBoth;
+        @io.swagger.v3.oas.annotations.media.Schema(maxLength = 2)
+        public Optional<@Size(max = 5) String> schemaAndSize;
+    }
+
+    private static void assertSamePropertiesAsClass(Class<?> recordType, Class<?> classType) {
+        Schema recordSchema = ModelConverters.getInstance(false).readAll(recordType).get(recordType.getSimpleName());
+        Schema classSchema = ModelConverters.getInstance(false).readAll(classType).get(classType.getSimpleName());
+        assertEquals(Json.pretty(recordSchema.getProperties()), Json.pretty(classSchema.getProperties()));
+        assertEquals(recordSchema.getRequired(), classSchema.getRequired());
     }
 
 }
