@@ -53,6 +53,9 @@ public class DefaultParameterExtension extends AbstractOpenAPIExtension {
             return new ResolvedParameter();
         }
 
+        if (ParameterProcessor.isHidden(annotations)) {
+            return new ResolvedParameter();
+        }
 
         Parameter parameter = null;
         for (Annotation annotation : annotations) {
@@ -88,9 +91,6 @@ public class DefaultParameterExtension extends AbstractOpenAPIExtension {
                 pp.setName(param.value());
                 parameter = pp;
             } else if (annotation instanceof io.swagger.v3.oas.annotations.Parameter) {
-                if (((io.swagger.v3.oas.annotations.Parameter) annotation).hidden()) {
-                    return new ResolvedParameter();
-                }
                 if (parameter == null) {
                     parameter = new Parameter();
                 }

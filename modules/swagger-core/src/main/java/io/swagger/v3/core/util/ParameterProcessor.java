@@ -84,6 +84,9 @@ public class ParameterProcessor {
         if (helper.isContext()) {
             return null;
         }
+        if (isHidden(annotations)) {
+            return null;
+        }
         if (parameter == null) {
             // consider it to be body param
             parameter = new Parameter();
@@ -181,9 +184,6 @@ public class ParameterProcessor {
         for (Annotation annotation : annotations) {
             if (annotation instanceof io.swagger.v3.oas.annotations.Parameter) {
                 io.swagger.v3.oas.annotations.Parameter p = (io.swagger.v3.oas.annotations.Parameter) annotation;
-                if (p.hidden()) {
-                    return null;
-                }
                 if (StringUtils.isNotBlank(p.ref())) {
                     parameter = new Parameter().$ref(p.ref());
                     return parameter;
@@ -331,6 +331,26 @@ public class ParameterProcessor {
         if (StringUtils.isNotBlank(p.style().toString())) {
             parameter.setStyle(Parameter.StyleEnum.valueOf(p.style().toString().toUpperCase()));
         }
+    }
+
+    /**
+     * Tells whether any of the given annotations marks the parameter as hidden, so that callers can skip it before
+     * resolving its type.
+     *
+     * @param annotations parameter annotations
+     * @return true if the parameter is annotated as hidden
+     */
+    public static boolean isHidden(List<Annotation> annotations) {
+        if (annotations == null) {
+            return false;
+        }
+        for (Annotation annotation : annotations) {
+            if (annotation instanceof io.swagger.v3.oas.annotations.Parameter
+                    && ((io.swagger.v3.oas.annotations.Parameter) annotation).hidden()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static Annotation getParamSchemaAnnotation(List<Annotation> annotations) {

@@ -34,6 +34,13 @@ public class BeanParamTest {
             return "result";
         }
 
+        @GET
+        @Path("/hidden-param")
+        public String getWithHiddenBeanParam(
+                @BeanParam @io.swagger.v3.oas.annotations.Parameter(hidden = true) ListOfStringsBeanParam listOfStringsBean) {
+            return "result";
+        }
+
     }
 
     @Test(description = "check array type of serialized BeanParam containing QueryParams") // tests issue #2466
@@ -61,6 +68,12 @@ public class BeanParamTest {
         Assert.assertEquals(schema.getClass(), IntegerSchema.class);
         Assert.assertEquals(schema.getType(), "integer");
         Assert.assertEquals(((IntegerSchema) schema).getDefault(), 10);
+    }
+
+    @Test(description = "a BeanParam marked hidden is skipped whatever the annotation order is")
+    public void shouldSkipHiddenBeanParam() {
+        OpenAPI openApi = new Reader(new OpenAPI()).read(MyBeanParamResource.class);
+        Assert.assertNull(openApi.getPaths().get("/hidden-param").getGet().getParameters());
     }
 
 }
