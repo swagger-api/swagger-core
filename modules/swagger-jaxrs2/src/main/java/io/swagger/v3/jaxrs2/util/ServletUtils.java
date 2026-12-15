@@ -1,14 +1,8 @@
 package io.swagger.v3.jaxrs2.util;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.ws.rs.core.MultivaluedHashMap;
-import java.io.UnsupportedEncodingException;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -18,8 +12,6 @@ import java.util.stream.Collectors;
 
 public class ServletUtils {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(ServletUtils.class);
-
     public static MultivaluedHashMap<String, String> getQueryParams(Map<String, String[]> parameterMap) {
         MultivaluedHashMap<String, String> queryParameters = new MultivaluedHashMap<>();
 
@@ -27,14 +19,10 @@ public class ServletUtils {
             return queryParameters;
         }
 
+        // the servlet container has already decoded getParameterMap() names and values
         for (Map.Entry<String, String[]> parameter : parameterMap.entrySet()) {
             for (String value : parameter.getValue()) {
-                try {
-                    queryParameters.add(URLDecoder.decode(parameter.getKey(), StandardCharsets.UTF_8.name()),
-                            URLDecoder.decode(value, StandardCharsets.UTF_8.name()));
-                } catch (UnsupportedEncodingException e) {
-                    LOGGER.error("Unable to decode query parameter", e);
-                }
+                queryParameters.add(parameter.getKey(), value);
             }
         }
         return queryParameters;
