@@ -33,7 +33,8 @@ The OpenAPI Specification has undergone several revisions since initial creation
 
 Swagger core Version | Release Date | OpenAPI Spec compatibility | Notes | Status
 ------------------------- | ------------ | -------------------------- | ----- | ----
-2.2.55 (**current stable**)| 2026-08-31 | 3.x | [tag v2.2.55](https://github.com/swagger-api/swagger-core/tree/v2.2.55) | Supported
+2.2.56 (**current stable**)| 2026-11-19 | 3.x | [tag v2.2.56](https://github.com/swagger-api/swagger-core/tree/v2.2.56) | Supported
+2.2.55 | 2026-08-31 | 3.x | [tag v2.2.55](https://github.com/swagger-api/swagger-core/tree/v2.2.55) | Supported
 2.2.54 | 2026-08-18 | 3.x | [tag v2.2.54](https://github.com/swagger-api/swagger-core/tree/v2.2.54) | Supported
 2.2.53 | 2026-08-03 | 3.x | [tag v2.2.53](https://github.com/swagger-api/swagger-core/tree/v2.2.53) | Supported
 2.2.52 | 2026-06-23 | 3.x | [tag v2.2.52](https://github.com/swagger-api/swagger-core/tree/v2.2.52) | Supported
@@ -171,7 +172,7 @@ You need the following installed and available in your $PATH:
 * Apache maven 3.0.4 or greater (http://maven.apache.org/)
 
 
-### To build from source (currently 1.6.17-SNAPSHOT)
+### To build from source (currently 1.6.18-SNAPSHOT)
 ```
 # first time building locally
 mvn -N
