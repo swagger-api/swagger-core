@@ -1143,6 +1143,10 @@ public class ReaderTest {
                 "          lives:\n" +
                 "            type: integer\n" +
                 "            format: int32\n" +
+                "          type:\n" +
+                "            type: string\n" +
+                "            enum:\n" +
+                "            - cat\n" +
                 "    Dog:\n" +
                 "      type: object\n" +
                 "      allOf:\n" +
@@ -1151,7 +1155,11 @@ public class ReaderTest {
                 "        properties:\n" +
                 "          barkVolume:\n" +
                 "            type: number\n" +
-                "            format: double\n";
+                "            format: double\n" +
+                "          type:\n" +
+                "            type: string\n" +
+                "            enum:\n" +
+                "            - dog\n";
         SerializationMatchers.assertEqualsToYaml(openAPI, yaml);
     }
 
