@@ -587,7 +587,7 @@
         <javadoc.package.exclude></javadoc.package.exclude>
         <maven.compiler.release>8</maven.compiler.release>
         <joda-version>2.2.4</joda-version>
-        <joda-time-version>2.15.1</joda-time-version>
+        <joda-time-version>2.15.2</joda-time-version>
 
         <bnd-version>6.4.0</bnd-version>
         <servlet-api-version>2.5</servlet-api-version>
