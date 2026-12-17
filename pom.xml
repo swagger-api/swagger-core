@@ -616,7 +616,7 @@
         <coverage.missed.classes>0</coverage.missed.classes>
         <commons-io-version>2.22.0</commons-io-version>
         <enforcer-plugin-version>3.7.0</enforcer-plugin-version>
-        <failsafe-plugin-version>3.6.1</failsafe-plugin-version>
+        <failsafe-plugin-version>3.7.0</failsafe-plugin-version>
         <validation-api-version>2.0.1.Final</validation-api-version>
         <powermock.version>2.0.9</powermock.version>
         <mockito-version>5.25.0</mockito-version>
