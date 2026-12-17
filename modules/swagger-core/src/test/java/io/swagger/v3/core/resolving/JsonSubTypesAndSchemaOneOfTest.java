@@ -14,6 +14,7 @@ import org.testng.annotations.AfterTest;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import java.util.Collections;
 import java.util.Map;
 
 import static org.testng.Assert.*;
@@ -74,7 +75,7 @@ public class JsonSubTypesAndSchemaOneOfTest extends SwaggerTestBase {
         assertEquals(cm1.getAllOf().get(0).get$ref(), "#/components/schemas/BaseBean");
 
         // make sure parent properties are filtered out of subclass
-        assertSubPropertiesValid(cm1.getAllOf().get(1).getProperties(), CHILD_1_PROPERTY);
+        assertSubPropertiesValid(cm1.getAllOf().get(1).getProperties(), CHILD_1_PROPERTY, SUB_BEAN_1_NAME);
 
         final Schema<?> subModel2 = context.getDefinedModels().get(SUB_BEAN_2_NAME);
         assertNotNull(subModel2);
@@ -84,7 +85,7 @@ public class JsonSubTypesAndSchemaOneOfTest extends SwaggerTestBase {
         assertEquals(cm2.getAllOf().get(0).get$ref(), "#/components/schemas/BaseBean");
 
         // make sure parent properties are filtered out of subclass
-        assertSubPropertiesValid(cm1.getAllOf().get(1).getProperties(), CHILD_2_PROPERTY);
+        assertSubPropertiesValid(cm2.getAllOf().get(1).getProperties(), CHILD_2_PROPERTY, SUB_BEAN_2_NAME);
     }
 
     private void assertBasePropertiesValid(Map<String, Schema> baseProperties) {
@@ -376,8 +377,10 @@ public class JsonSubTypesAndSchemaOneOfTest extends SwaggerTestBase {
         public String y;
     }
 
-    private void assertSubPropertiesValid(Map<String, Schema> subProperties, final String childPropertyName) {
-        assertEquals(subProperties.size(), 1);
+    private void assertSubPropertiesValid(Map<String, Schema> subProperties, final String childPropertyName, final String typeId) {
+        // own property plus the type id pinned to the subtype's @JsonSubTypes name
+        assertEquals(subProperties.size(), 2);
+        assertEquals(subProperties.get(DISCRIMINATOR_PROPERTY_NAME).getEnum(), Collections.singletonList(typeId));
         for (Map.Entry<String, Schema> entry : subProperties.entrySet()) {
             final String name = entry.getKey();
             final Schema<?> prop = entry.getValue();

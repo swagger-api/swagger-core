@@ -1029,6 +1029,10 @@ public class ReaderTest {
                           lives:
                             type: integer
                             format: int32
+                          type:
+                            type: string
+                            enum:
+                            - cat
                     Dog:
                       type: object
                       allOf:
@@ -1038,6 +1042,10 @@ public class ReaderTest {
                           barkVolume:
                             type: number
                             format: double
+                          type:
+                            type: string
+                            enum:
+                            - dog
                 """;
         SerializationMatchers.assertEqualsToYaml(openAPI, yaml);
     }
