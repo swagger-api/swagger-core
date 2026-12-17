@@ -568,7 +568,7 @@
         <logback-version>1.6.6</logback-version>
         <guava-version>33.7.2-jre</guava-version>
         <slf4j-version>2.0.20</slf4j-version>
-        <jetty-version>12.1.14</jetty-version>
+        <jetty-version>12.1.16</jetty-version>
         <testng-version>7.12.0</testng-version>
         <httpcomponents-version>4.5.14</httpcomponents-version>
         <rest-assured-version>6.0.1</rest-assured-version>
