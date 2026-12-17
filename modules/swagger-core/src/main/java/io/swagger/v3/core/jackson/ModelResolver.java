@@ -796,11 +796,15 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
                                 .ctxAnnotations(null)
                                 .jsonUnwrappedHandler(null)
                                 .resolveAsRef(false);
+                        Map<String, Schema> modelsBefore = new HashMap<>(context.getDefinedModels());
                         Schema innerModel = context.resolve(t);
                         if (StringUtils.isNotBlank(innerModel.get$ref())) {
                             innerModel = context.getDefinedModels().get(innerModel.get$ref().substring(SCHEMA_COMPONENT_PREFIX));
                         }
                         handleUnwrapped(props, innerModel, uw.prefix(), uw.suffix(), requiredProps);
+                        // The unwrapped usage only needs the properties. Keep a component schema defined before,
+                        // such as a subtype's allOf to its parent, instead of the plain schema resolved here.
+                        restoreReplacedModel(context, modelsBefore, innerModel);
                         return null;
                     } else {
                         return openapi31 ? new JsonSchema() : new Schema();
@@ -2036,6 +2040,16 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
             modified = ValidationAnnotationsUtils.applyNegativeOrZeroConstraint(property) || modified;
         }
         return modified;
+    }
+
+    private void restoreReplacedModel(ModelConverterContext context, Map<String, Schema> modelsBefore, Schema innerModel) {
+        if (innerModel == null || StringUtils.isBlank(innerModel.getName())) {
+            return;
+        }
+        Schema previous = modelsBefore.get(innerModel.getName());
+        if (previous != null && previous != context.getDefinedModels().get(innerModel.getName())) {
+            context.defineModel(innerModel.getName(), previous);
+        }
     }
 
     private void resolveSubtypes(Schema model, BeanDescription bean, ModelConverterContext context, JsonView jsonViewAnnotation) {
