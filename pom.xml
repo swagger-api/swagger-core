@@ -562,7 +562,7 @@
         <bnd-version>7.4.0</bnd-version>
         <servlet-api-version>6.1.0</servlet-api-version>
         <jersey-version>4.0.3</jersey-version>
-        <jackson-version>3.2.3</jackson-version>
+        <jackson-version>3.3.1</jackson-version>
         <jackson-annotations-version>2.22</jackson-annotations-version>
         <classgraph-version>4.8.201</classgraph-version>
         <logback-version>1.6.6</logback-version>
