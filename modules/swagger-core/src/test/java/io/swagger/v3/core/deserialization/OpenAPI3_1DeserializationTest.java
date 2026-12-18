@@ -13,11 +13,13 @@ import io.swagger.v3.oas.models.media.Schema;
 import org.testng.annotations.Test;
 
 import java.io.IOException;
+import java.util.Collections;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotNull;
 import static org.testng.Assert.assertNull;
+import static org.testng.Assert.assertTrue;
 
 public class OpenAPI3_1DeserializationTest {
 
@@ -251,6 +253,27 @@ public class OpenAPI3_1DeserializationTest {
         assertNull(oas.getComponents().getSchemas().get("test").getBooleanSchemaValue());
         oas = Yaml.mapper().readValue(yaml, OpenAPI.class);
         assertNull(oas.getComponents().getSchemas().get("test").getBooleanSchemaValue());
+    }
+
+    @Test
+    public void testTypeRoundTripOnOAS31() throws IOException {
+        JsonSchema schema = new JsonSchema();
+        schema.addType("object");
+        String json = Json31.mapper().writeValueAsString(schema);
+        assertEquals(json, "{\"type\":\"object\"}");
+
+        JsonSchema roundTrip = Json31.mapper().readValue(json, JsonSchema.class);
+        assertEquals(roundTrip.getTypes(), Collections.singleton("object"));
+
+        schema = new JsonSchema();
+        schema.addType("object");
+        schema.addType("string");
+        json = Json31.mapper().writeValueAsString(schema);
+        roundTrip = Json31.mapper().readValue(json, JsonSchema.class);
+        assertNotNull(roundTrip.getTypes());
+        assertEquals(roundTrip.getTypes().size(), 2);
+        assertTrue(roundTrip.getTypes().contains("object"));
+        assertTrue(roundTrip.getTypes().contains("string"));
     }
 
     @Test
