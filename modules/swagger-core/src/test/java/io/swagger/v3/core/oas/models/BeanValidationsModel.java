@@ -15,6 +15,7 @@ import javax.validation.constraints.PositiveOrZero;
 import javax.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class BeanValidationsModel {
@@ -81,6 +82,9 @@ public class BeanValidationsModel {
     private List<@Size(min = 3, max = 4) String> items;
 
     private Optional<@Size(min= 1, max=10) String> optionalValue;
+
+    @Size(min = 1, max = 5)
+    private Map<String, String> labels;
 
     public Long getId() {
         return id;
@@ -240,6 +244,14 @@ public class BeanValidationsModel {
 
     public void setOptionalValue(Optional<String> optionalValue) {
         this.optionalValue = optionalValue;
+    }
+
+    public Map<String, String> getLabels() {
+        return labels;
+    }
+
+    public void setLabels(Map<String, String> labels) {
+        this.labels = labels;
     }
 
 }

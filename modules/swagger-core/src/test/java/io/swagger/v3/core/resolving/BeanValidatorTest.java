@@ -53,6 +53,10 @@ public class BeanValidatorTest {
         assertEquals((int) optionalValue.getMinLength(), 1);
         assertEquals((int) optionalValue.getMaxLength(), 10);
 
+        final MapSchema labels = (MapSchema) properties.get("labels");
+        assertEquals((int) labels.getMinProperties(), 1);
+        assertEquals((int) labels.getMaxProperties(), 5);
+
         final NumberSchema positiveAmount = (NumberSchema) properties.get("positiveAmount");
         assertEquals(positiveAmount.getMinimum(), BigDecimal.ZERO);
         assertTrue(positiveAmount.getExclusiveMinimum());
@@ -132,6 +136,10 @@ public class BeanValidatorTest {
         final JsonSchema optionalValue = (JsonSchema) properties.get("optionalValue");
         assertEquals((int) optionalValue.getMinLength(), 1);
         assertEquals((int) optionalValue.getMaxLength(), 10);
+
+        final JsonSchema labels = (JsonSchema) properties.get("labels");
+        assertEquals((int) labels.getMinProperties(), 1);
+        assertEquals((int) labels.getMaxProperties(), 5);
 
         final JsonSchema positiveAmount = (JsonSchema) properties.get("positiveAmount");
         assertEquals(positiveAmount.getExclusiveMinimumValue(), BigDecimal.ZERO);
