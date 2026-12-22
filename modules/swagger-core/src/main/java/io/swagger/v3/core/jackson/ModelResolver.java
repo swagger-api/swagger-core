@@ -249,7 +249,9 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
             if (resolvedArrayAnnotation != null && annotatedType.getCtxAnnotations() != null) {
                 List<Annotation> annList = new ArrayList<>();
                 for (Annotation a : annotatedType.getCtxAnnotations()) {
-                    if (!(a instanceof ArraySchema)) {
+                    // an empty @Schema would hide the annotation of the items, and the array would be resolved twice
+                    if (!(a instanceof io.swagger.v3.oas.annotations.media.Schema)
+                            || AnnotationsUtils.hasSchemaAnnotation((io.swagger.v3.oas.annotations.media.Schema) a)) {
                         annList.add(a);
                     }
                 }
