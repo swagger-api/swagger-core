@@ -127,6 +127,14 @@ public class ValidationAnnotationsUtils {
             schema.setMaxItems(annotation.max());
             return true;
         }
+        if (isObjectSchema(schema)) {
+            // keep the minimum set by @NotEmpty if it is stricter
+            if (schema.getMinProperties() == null || schema.getMinProperties() < annotation.min()) {
+                schema.setMinProperties(annotation.min());
+            }
+            schema.setMaxProperties(annotation.max());
+            return true;
+        }
         return false;
     }
 

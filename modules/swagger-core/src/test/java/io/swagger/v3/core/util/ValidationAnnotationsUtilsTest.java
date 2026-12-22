@@ -415,7 +415,20 @@ public class ValidationAnnotationsUtilsTest {
         
         boolean modified = ValidationAnnotationsUtils.applySizeConstraint(schema, sizeAnnotation);
         
-        assertFalse(modified);
+        assertTrue(modified);
+        assertEquals(schema.getMinProperties(), Integer.valueOf(1));
+        assertEquals(schema.getMaxProperties(), Integer.valueOf(10));
+    }
+
+    @Test
+    public void testApplySizeConstraintOnObjectSchemaKeepsStricterMinProperties() {
+        Schema schema = new ObjectSchema();
+        ValidationAnnotationsUtils.applyNotEmptyConstraint(schema, null, null);
+
+        ValidationAnnotationsUtils.applySizeConstraint(schema, createSizeAnnotation(0, 10));
+
+        assertEquals(schema.getMinProperties(), Integer.valueOf(1));
+        assertEquals(schema.getMaxProperties(), Integer.valueOf(10));
     }
 
 
