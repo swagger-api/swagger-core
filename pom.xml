@@ -322,7 +322,7 @@
                 <plugin>
                     <groupId>org.jacoco</groupId>
                     <artifactId>jacoco-maven-plugin</artifactId>
-                    <version>0.8.15</version>
+                    <version>0.8.16</version>
                 </plugin>
             </plugins>
         </pluginManagement>
@@ -564,8 +564,8 @@
         <jersey-version>4.0.3</jersey-version>
         <jackson-version>3.2.3</jackson-version>
         <jackson-annotations-version>2.22</jackson-annotations-version>
-        <logback-version>1.6.5</logback-version>
         <classgraph-version>5.0.0</classgraph-version>
+        <logback-version>1.6.6</logback-version>
         <guava-version>33.7.2-jre</guava-version>
         <slf4j-version>2.0.20</slf4j-version>
         <jetty-version>12.1.14</jetty-version>
@@ -574,7 +574,7 @@
         <rest-assured-version>6.0.1</rest-assured-version>
         <weld-version>6.0.4.Final</weld-version>
 
-        <maven-surefire-plugin.version>3.6.0</maven-surefire-plugin.version>
+        <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
         <enforcer-plugin-version>3.7.0</enforcer-plugin-version>
         <failsafe-plugin-version>${maven-surefire-plugin.version}</failsafe-plugin-version>
         <maven-javadoc-plugin-version>3.12.0</maven-javadoc-plugin-version>

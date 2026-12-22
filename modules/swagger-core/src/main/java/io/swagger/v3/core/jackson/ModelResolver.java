@@ -519,7 +519,7 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
                     if (StringUtils.isNotBlank(addPropertiesSchema.getName())) {
                         pName = addPropertiesSchema.getName();
                     }
-                    if (isObjectSchema(addPropertiesSchema) && pName != null) {
+                    if ((isObjectSchema(addPropertiesSchema) || isImplicitObjectSchema(addPropertiesSchema)) && pName != null) {
                         if (context.getDefinedModels().containsKey(pName)) {
                             if (Schema.SchemaResolution.INLINE.equals(containerResolvedSchemaResolution) && applySchemaResolution()) {
                                 addPropertiesSchema = context.getDefinedModels().get(pName);
@@ -577,7 +577,7 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
                 if (StringUtils.isNotBlank(items.getName())) {
                     pName = items.getName();
                 }
-                if (isObjectSchema(items) && pName != null) {
+                if ((isObjectSchema(items) || isImplicitObjectSchema(items)) && pName != null) {
                     if (context.getDefinedModels().containsKey(pName)) {
                         if (Schema.SchemaResolution.INLINE.equals(containerResolvedSchemaResolution) && applySchemaResolution()) {
                             items = context.getDefinedModels().get(pName);
@@ -876,7 +876,7 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
                     }
                     final BeanDescription propBeanDesc = _mapper._serializationContext().introspectBeanDescription(propType);
                     if (property != null && !propType.isContainerType()) {
-                        if (isObjectSchema(property)) {
+                        if (isObjectSchema(property) || isImplicitObjectSchema(property)) {
                             // create a reference for the property
                             String pName = _typeName(propType, propBeanDesc);
                             if (StringUtils.isNotBlank(property.getName())) {
@@ -1208,18 +1208,20 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
 
     private Annotation[] addGenericTypeArgumentAnnotationsForOptionalField(BeanPropertyDefinition propDef, Annotation[] annotations) {
 
-        boolean isNotOptionalType = Optional.ofNullable(propDef)
-                .map(BeanPropertyDefinition::getField)
-                .map(AnnotatedField::getAnnotated)
-                .map(field -> !(field.getType().equals(Optional.class)))
-                .orElse(false);
-
-        if (isNotOptionalType || isRecordType(propDef)) {
+        if (!isOptionalProperty(propDef)) {
             return annotations;
         }
 
         Stream<Annotation> genericTypeArgumentAnnotations = extractGenericTypeArgumentAnnotations(propDef);
         return Stream.concat(Stream.of(annotations), genericTypeArgumentAnnotations).toArray(Annotation[]::new);
+    }
+
+    private boolean isOptionalProperty(BeanPropertyDefinition propDef) {
+        if (propDef == null) {
+            return false;
+        }
+        JavaType propType = propDef.getField() != null ? propDef.getField().getType() : propDef.getPrimaryType();
+        return propType != null && Optional.class.equals(propType.getRawClass());
     }
 
     private Stream<Annotation> extractGenericTypeArgumentAnnotations(BeanPropertyDefinition propDef) {
@@ -1315,6 +1317,9 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
     }
 
     private boolean isSubtype(AnnotatedClass childClass, Class<?> parentClass) {
+        if (!parentClass.isAssignableFrom(childClass.getRawType())) {
+            return false;
+        }
         final AnnotatedClass parentDesc = _mapper._serializationContext().introspectClassAnnotations(parentClass);
         List<NamedType> subTypes = _intr().findSubtypes(_mapper.serializationConfig(), parentDesc);
         if (subTypes == null) {
@@ -2071,6 +2076,15 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
                     .type(subtypeType)
                     .jsonViewAnnotation(jsonViewAnnotation)
                     .subtype(true));
+
+            /*
+             * A subtype may not resolve to a schema, e.g. the package-private JDK implementations of a
+             * sealed system type (java.util.EnumSet is sealed since JDK 19, and Jackson 3 discovers the
+             * permitted subclasses as subtypes). Such subtypes contribute nothing and are skipped.
+             */
+            if (subtypeModel == null) {
+                continue;
+            }
 
             if (StringUtils.isBlank(subtypeModel.getName()) ||
                 subtypeModel.getName().equals(model.getName())) {
@@ -3640,6 +3654,27 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
                 || (schema.getDependentSchemas() != null && !schema.getDependentSchemas().isEmpty())
                 || (schema.getMinProperties() != null && schema.getMinProperties() > 0)
                 || (schema.getMaxProperties() != null && schema.getMaxProperties() > 0));
+    }
+
+    /**
+     * Whether the schema is an implicit object: a schema without any type, reference, enum, items or
+     * composition keywords. This is the case in OpenAPI 3.1 for a class without properties swagger-core
+     * can infer, e.g. one whose content is only exposed through {@code @JsonAnyGetter}. Like an object
+     * schema, such a schema is referenced via {@code $ref} where it is used, if it is defined as a
+     * component, consistent with the resolve-as-ref handling of implicit objects.
+     */
+    protected boolean isImplicitObjectSchema(Schema schema) {
+        return schema != null
+                && schema.getType() == null
+                && (schema.getTypes() == null || schema.getTypes().isEmpty())
+                && schema.get$ref() == null
+                && schema.getEnum() == null
+                && schema.getConst() == null
+                && schema.getItems() == null
+                && schema.getAllOf() == null
+                && schema.getAnyOf() == null
+                && schema.getOneOf() == null
+                && schema.getNot() == null;
     }
 
     protected boolean isArraySchema(Schema schema) {
