@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIdentityReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
@@ -1127,6 +1128,14 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
                     if (isSubtype(beanDesc.getClassInfo(), c)) {
                         removeParentProperties(schemaWithCompositionKeys, oneOfRef);
                     }
+                    if (openapi31 && schemaWithCompositionKeys.getDiscriminator() != null && StringUtils.isNotBlank(oneOfRef.getName())) {
+                        Schema memberModel = context.getDefinedModels().get(oneOfRef.getName());
+                        Class<?> parentJavaClass = beanDesc.getClassInfo().getAnnotated();
+                        if (memberModel != null && parentJavaClass.isAssignableFrom(c) && !parentJavaClass.equals(c)) {
+                            narrowDiscriminatorOnOneOfMember(schemaWithCompositionKeys, memberModel, parentJavaClass,
+                                    c, resolvedSchemaAnnotation, context);
+                        }
+                    }
                 }
 
                 dropRootRefIfComposed(schemaWithCompositionKeys);
@@ -2214,6 +2223,92 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
         if (subtypeProps == null || subtypeProps.isEmpty()) {
             child.setProperties(null);
         }
+    }
+
+    /**
+     * For OpenAPI 3.1, {@code oneOf} members that inline inherited properties (instead of referencing the parent
+     * through {@code allOf}) must carry a narrowed discriminator property so JSON Schema validation can tell them apart.
+     */
+    private void narrowDiscriminatorOnOneOfMember(Schema parentModel, Schema memberModel, Class<?> parentClass,
+            Class<?> memberClass, io.swagger.v3.oas.annotations.media.Schema parentSchemaAnnotation,
+            ModelConverterContext context) {
+        if (referencesParentViaAllOf(memberModel, parentModel.getName())) {
+            return;
+        }
+        Discriminator discriminator = parentModel.getDiscriminator();
+        if (discriminator == null || StringUtils.isBlank(discriminator.getPropertyName())) {
+            return;
+        }
+        String discProp = discriminator.getPropertyName();
+        List<String> values = resolveDiscriminatorValuesForMember(parentClass, memberClass, memberModel.getName(),
+                discriminator, parentSchemaAnnotation, context);
+        if (values.isEmpty()) {
+            return;
+        }
+        Map<String, Schema> memberProperties = memberModel.getProperties();
+        Schema existing = memberProperties != null ? memberProperties.get(discProp) : null;
+        memberModel.addProperties(discProp, buildNarrowedDiscriminatorSchema(values, existing));
+        addRequiredItem(memberModel, discProp);
+        if (StringUtils.isNotBlank(memberModel.getName())) {
+            context.defineModel(memberModel.getName(), memberModel, new AnnotatedType().type(memberClass), null);
+        }
+    }
+
+    private boolean referencesParentViaAllOf(Schema memberModel, String parentModelName) {
+        if (!(memberModel instanceof ComposedSchema composedSchema) || composedSchema.getAllOf() == null) {
+            return false;
+        }
+        String parentRef = Components.COMPONENTS_SCHEMAS_REF + parentModelName;
+        for (Schema allOfItem : composedSchema.getAllOf()) {
+            if (parentRef.equals(allOfItem.get$ref())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private List<String> resolveDiscriminatorValuesForMember(Class<?> parentClass, Class<?> memberClass,
+            String memberModelName, Discriminator discriminator,
+            io.swagger.v3.oas.annotations.media.Schema parentSchemaAnnotation, ModelConverterContext context) {
+        List<String> values = new ArrayList<>();
+        if (parentSchemaAnnotation != null && parentSchemaAnnotation.discriminatorMapping().length > 0) {
+            for (DiscriminatorMapping mapping : parentSchemaAnnotation.discriminatorMapping()) {
+                if (!mapping.value().isEmpty() && mapping.schema().equals(memberClass)) {
+                    values.add(mapping.value());
+                }
+            }
+        }
+        if (values.isEmpty() && discriminator.getMapping() != null && StringUtils.isNotBlank(memberModelName)) {
+            String memberRef = constructRef(memberModelName);
+            for (Map.Entry<String, String> mapping : discriminator.getMapping().entrySet()) {
+                if (memberRef.equals(mapping.getValue())) {
+                    values.add(mapping.getKey());
+                }
+            }
+        }
+        if (values.isEmpty()) {
+            JsonSubTypes jsonSubTypes = parentClass.getDeclaredAnnotation(JsonSubTypes.class);
+            if (jsonSubTypes != null) {
+                for (JsonSubTypes.Type subtype : jsonSubTypes.value()) {
+                    if (subtype.value().equals(memberClass) && StringUtils.isNotBlank(subtype.name())) {
+                        values.add(subtype.name());
+                    }
+                }
+            }
+        }
+        return values;
+    }
+
+    private Schema buildNarrowedDiscriminatorSchema(List<String> values, Schema existing) {
+        Schema discSchema = existing != null ? clone(existing) : new JsonSchema().typesItem("string");
+        if (values.size() == 1) {
+            discSchema.setConst(values.get(0));
+            discSchema.setEnum(null);
+        } else {
+            discSchema.setEnum(new ArrayList<>(values));
+            discSchema.setConst(null);
+        }
+        return discSchema;
     }
 
     protected List<Class<?>> getComposedSchemaReferencedClasses(Class<?> clazz, Annotation[] ctxAnnotations, io.swagger.v3.oas.annotations.media.Schema schemaAnnotation) {
