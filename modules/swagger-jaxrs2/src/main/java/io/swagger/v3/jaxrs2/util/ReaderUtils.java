@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 public class ReaderUtils {
@@ -223,7 +224,7 @@ public class ReaderUtils {
             return HEAD_METHOD;
         } else if (method.getAnnotation(HttpMethod.class) != null) {
             HttpMethod httpMethod = method.getAnnotation(HttpMethod.class);
-            return httpMethod.value().toLowerCase();
+            return httpMethod.value().toLowerCase(Locale.ROOT);
         } else if (!StringUtils.isEmpty(getHttpMethodFromCustomAnnotations(method))) {
             return getHttpMethodFromCustomAnnotations(method);
         } else if ((ReflectionUtils.getOverriddenMethod(method)) != null) {
@@ -239,7 +240,7 @@ public class ReaderUtils {
         for (Annotation methodAnnotation : method.getAnnotations()) {
             HttpMethod httpMethod = methodAnnotation.annotationType().getAnnotation(HttpMethod.class);
             if (httpMethod != null) {
-                return httpMethod.value().toLowerCase();
+                return httpMethod.value().toLowerCase(Locale.ROOT);
             }
         }
         return null;

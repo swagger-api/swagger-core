@@ -24,6 +24,7 @@ import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -329,7 +330,7 @@ public class ParameterProcessor {
 
     public static void setParameterStyle(Parameter parameter, io.swagger.v3.oas.annotations.Parameter p) {
         if (StringUtils.isNotBlank(p.style().toString())) {
-            parameter.setStyle(Parameter.StyleEnum.valueOf(p.style().toString().toUpperCase()));
+            parameter.setStyle(Parameter.StyleEnum.valueOf(p.style().toString().toUpperCase(Locale.ROOT)));
         }
     }
 
