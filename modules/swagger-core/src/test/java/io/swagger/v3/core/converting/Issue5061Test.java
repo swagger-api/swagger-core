@@ -6,10 +6,13 @@ import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.core.converter.ResolvedSchema;
 import io.swagger.v3.core.util.Json;
 import io.swagger.v3.core.util.Json31;
+import io.swagger.v3.oas.models.media.Schema;
 import org.testng.annotations.Test;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
+import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertNotNull;
 import static org.testng.Assert.assertTrue;
 
@@ -95,12 +98,30 @@ public class Issue5061Test {
                 "examples on explicit type=\"string\" field should remain JSON strings");
     }
 
+    @Test
+    public void testNumericExampleAndDefaultOfStringFieldKeepNotation() {
+        Map<String, Schema> properties = ModelConverters.getInstance(false)
+                .readAllAsResolvedSchema(ModelWithNumericStrings.class).schema.getProperties();
+
+        assertEquals(properties.get("price").getExample(), "10.00");
+        assertEquals(properties.get("version").getDefault(), "1.10");
+    }
+
     private void assertExampleIsNumber(JsonNode node) {
         assertTrue(node.get("example").isNumber(), "should be a number");
     }
 
     private void assertExampleIsString(JsonNode node) {
         assertTrue(node.get("example").isTextual(), "should be a string");
+    }
+
+    public static class ModelWithNumericStrings {
+
+        @io.swagger.v3.oas.annotations.media.Schema(example = "10.00")
+        public String price;
+
+        @io.swagger.v3.oas.annotations.media.Schema(defaultValue = "1.10")
+        public String version;
     }
 
     public static class ModelWithDefaultValues {

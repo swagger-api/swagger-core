@@ -29,6 +29,7 @@ import com.fasterxml.jackson.databind.introspect.AnnotatedMethod;
 import com.fasterxml.jackson.databind.introspect.BeanPropertyDefinition;
 import com.fasterxml.jackson.databind.introspect.POJOPropertyBuilder;
 import com.fasterxml.jackson.databind.jsontype.NamedType;
+import com.fasterxml.jackson.databind.node.NumericNode;
 import com.fasterxml.jackson.databind.util.Annotations;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
@@ -3208,6 +3209,10 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
             schema.format(format);
         }
         Object defaultValue = resolveDefaultValue(a, annotations, schemaAnnotation);
+        if (defaultValue instanceof NumericNode && isStringSchema(schema)) {
+            // keep the declared notation, a parsed number would turn e.g. "1.10" into "1.1"
+            defaultValue = schemaAnnotation.defaultValue().trim();
+        }
         if (defaultValue != null) {
             schema.setDefault(defaultValue);
         } else if (schemaAnnotation != null && "null".equals(schemaAnnotation.defaultValue().trim()) && schemaAnnotation.nullable()) {
@@ -3215,6 +3220,9 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
             schema.setDefault(null);
         }
         Object example = resolveExample(a, annotations, schemaAnnotation);
+        if (example instanceof NumericNode && isStringSchema(schema)) {
+            example = schemaAnnotation.example().trim();
+        }
         if (example != null) {
             schema.example(example);
         } else if (schemaAnnotation != null && "null".equals(schemaAnnotation.example().trim()) && schemaAnnotation.nullable()) {
