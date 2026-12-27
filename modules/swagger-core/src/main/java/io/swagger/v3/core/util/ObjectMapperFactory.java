@@ -394,6 +394,7 @@ public class ObjectMapperFactory {
             sourceMixins.put(Discriminator.class, DiscriminatorMixin.class);
         } else {
             sourceMixins.put(Info.class, ExtensionsMixin.class);
+            sourceMixins.put(License.class, ExtensionsMixin.class);
             sourceMixins.put(Schema.class, Schema31Mixin.class);
             sourceMixins.put(Components.class, Components31Mixin.class);
             sourceMixins.put(OpenAPI.class, OpenAPI31Mixin.class);
