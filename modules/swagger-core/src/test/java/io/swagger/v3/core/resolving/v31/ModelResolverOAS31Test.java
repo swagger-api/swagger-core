@@ -354,7 +354,7 @@ public class ModelResolverOAS31Test extends SwaggerTestBase {
                 "    myField:\n" +
                 "      type: array\n" +
                 "      items:\n" +
-                "        pattern: myPattern\n" +
+                "        pattern: ^(?:myPattern)$\n" +
                 "        type: string";
 
         Map<String, Schema> stringSchemaMap = ModelConverters.getInstance(true).readAll(ClassWithUsingPatternOnCollection.class);
