@@ -1,6 +1,9 @@
 package io.swagger.v3.core.util;
 
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Contact;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.info.License;
 import org.testng.annotations.Test;
 import tools.jackson.core.StreamWriteFeature;
 import tools.jackson.databind.DeserializationFeature;
@@ -16,6 +19,8 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.TimeZone;
 import java.util.function.Supplier;
 
@@ -95,6 +100,33 @@ public class ObjectMapperFactorySwaggerPolicyTest extends ObjectMapperFactoryTes
         assertFalse(tree.get("map").has("missing"), l);
         assertTrue(tree.get("map").has("present"), l);
         assertTrue(tree.get("list").get(0).isNull(), l + " (collection positions must not be removed)");
+    }
+
+    @Test(dataProvider = "publicMappersInBothModes")
+    public void preservesNullValuesInExtensions(boolean compat, String name, Supplier<ObjectMapper> supplier) {
+        ObjectMapper mapper = build(compat, supplier);
+        Map<String, Object> extension = new LinkedHashMap<>();
+        extension.put("present", 1);
+        extension.put("missing", null);
+
+        Info info = new Info().contact(new Contact()).license(new License());
+        info.addExtension("x-info", extension);
+        info.addExtension("x-null", null);
+        info.getContact().addExtension("x-contact", extension);
+        info.getLicense().addExtension("x-license", extension);
+        OpenAPI api = new OpenAPI().info(info);
+        api.addExtension("x-root", extension);
+
+        String output = mapper.writeValueAsString(api);
+        var tree = mapper.readTree(output);
+        String l = label(compat, name) + ": " + output;
+        assertFalse(tree.at("/info/license").has("extensions"), l);
+        assertTrue(tree.at("/info/license/x-license/missing").isNull(), l);
+        assertTrue(tree.at("/info/contact/x-contact/missing").isNull(), l);
+        assertTrue(tree.at("/info/x-info/missing").isNull(), l);
+        assertTrue(tree.at("/info/x-null").isNull(), l);
+        assertTrue(tree.at("/x-root/missing").isNull(), l);
+        assertEquals(tree.at("/info/x-info/present").intValue(), 1, l);
     }
 
     @Test(dataProvider = "publicMappersInBothModes")
