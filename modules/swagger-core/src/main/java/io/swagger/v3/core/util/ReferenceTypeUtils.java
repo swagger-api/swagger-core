@@ -18,9 +18,11 @@ public abstract class ReferenceTypeUtils {
     }
 
     /**
-     * check if type is a reference type, returns the unwrapped type in case, otherwise null
+     * Unwraps the target reported by Jackson, including non-generic references such as OptionalInt.
+     * For Java and Guava optionals not recognized as references, uses the first type argument.
      *
-     * @param type
+     * @param type the annotated type to inspect
+     * @return the annotated target, or null if the type is not a supported reference
      */
     public static AnnotatedType unwrapReference(AnnotatedType type) {
 
@@ -39,7 +41,7 @@ public abstract class ReferenceTypeUtils {
 
             if (_isReferenceType(jtype)) {
                 AnnotatedType aType = new AnnotatedType()
-                        .type(jtype.containedType(0))
+                        .type(jtype.isReferenceType() ? jtype.getReferencedType() : jtype.containedType(0))
                         .name(type.getName())
                         .parent(type.getParent())
                         .jsonUnwrappedHandler(type.getJsonUnwrappedHandler())
