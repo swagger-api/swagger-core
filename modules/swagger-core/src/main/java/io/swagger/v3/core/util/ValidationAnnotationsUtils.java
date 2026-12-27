@@ -191,14 +191,21 @@ public class ValidationAnnotationsUtils {
      */
     public static boolean applyPatternConstraint(Schema schema, Pattern annotation) {
         if (isStringSchema(schema)) {
-            schema.setPattern(annotation.regexp());
+            schema.setPattern(anchorPattern(annotation.regexp()));
             return true;
         }
         if (schema.getItems() != null && isStringSchema(schema.getItems())) {
-            schema.getItems().setPattern(annotation.regexp());
+            schema.getItems().setPattern(anchorPattern(annotation.regexp()));
             return true;
         }
         return false;
+    }
+
+    private static String anchorPattern(String regexp) {
+        if (regexp.startsWith("^") && regexp.endsWith("$")) {
+            return regexp;
+        }
+        return "^(?:" + regexp + ")$";
     }
 
     /**
