@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- Schema resolution now uses Jackson's referenced type for non-generic wrappers
+  such as `OptionalInt`, `OptionalLong` and `OptionalDouble` with the JDK 8 module. (#4717)
+
 ## [2.2.54] - 2026-08-18
 
 ### Fixed
