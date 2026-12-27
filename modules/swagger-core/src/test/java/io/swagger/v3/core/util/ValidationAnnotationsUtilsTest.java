@@ -631,6 +631,17 @@ public class ValidationAnnotationsUtilsTest {
     }
 
     @Test
+    public void testApplyPatternConstraintAnchorsPatternWithAlternatives() {
+        Schema schema = new StringSchema();
+        Pattern patternAnnotation = createPatternAnnotation("asc|desc");
+
+        boolean modified = ValidationAnnotationsUtils.applyPatternConstraint(schema, patternAnnotation);
+
+        assertTrue(modified);
+        assertEquals(schema.getPattern(), "^(?:asc|desc)$");
+    }
+
+    @Test
     public void testApplyPatternConstraintOnArraySchemaWithNumberItems() {
         Schema schema = new ArraySchema();
         schema.setItems(new NumberSchema());

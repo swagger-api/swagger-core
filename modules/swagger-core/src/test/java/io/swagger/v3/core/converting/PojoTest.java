@@ -656,7 +656,7 @@ public class PojoTest {
                         "    ids:\n" +
                         "      type: array\n" +
                         "      items:\n" +
-                        "        pattern: \"[a-zA-Z]*\"\n" +
+                        "        pattern: \"^(?:[a-zA-Z]*)$\"\n" +
                         "        type: string";
         Map<String, io.swagger.v3.oas.models.media.Schema> schemaMap = readAll(modelArrayWithPattern.class);
         SerializationMatchers.assertEqualsToYaml(schemaMap, yaml);

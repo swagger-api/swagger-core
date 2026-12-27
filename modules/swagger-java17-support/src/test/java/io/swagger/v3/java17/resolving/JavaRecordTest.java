@@ -60,7 +60,7 @@ public class JavaRecordTest {
                 "      exclusiveMinimum: false\n" +
                 "      type: number\n" +
                 "    email:\n" +
-                "      pattern: (.+?)@(.+?)\n" +
+                "      pattern: ^(?:(.+?)@(.+?))$\n" +
                 "      type: string";
 
         Map<String, Schema> stringSchemaMap = ModelConverters.getInstance(false).readAll(JavaRecordClassWithBeanValidation.class);
@@ -104,7 +104,7 @@ public class JavaRecordTest {
                 "    secondList:\n" +
                 "      type: array\n" +
                 "      items:\n" +
-                "        pattern: (.+?)@(.+?)\n" +
+                "        pattern: ^(?:(.+?)@(.+?))$\n" +
                 "        type: string\n" +
                 "    id:\n" +
                 "      type: array\n" +
@@ -156,7 +156,7 @@ public class JavaRecordTest {
                 "      minLength: 1\n" +
                 "      type: string\n" +
                 "    email:\n" +
-                "      pattern: (.+?)@(.+?)\n" +
+                "      pattern: ^(?:(.+?)@(.+?))$\n" +
                 "      type: string\n" +
                 "    id:\n" +
                 "      maximum: 10000\n" +
