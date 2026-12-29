@@ -419,7 +419,9 @@ public abstract class AnnotationsUtils {
         Example exampleObject = new Example();
         if (!ignoreName && StringUtils.isNotBlank(example.name())) {
 
-            if (StringUtils.isNotBlank(example.name())) {
+            // the name is the key of the examples map; a referenced example gets its
+            // description from the component it points to, so don't add one next to $ref
+            if (StringUtils.isBlank(example.ref())) {
                 exampleObject.setDescription(example.name());
             }
             resolveExample(exampleObject, example);
