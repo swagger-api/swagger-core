@@ -24,7 +24,7 @@ public class BeanValidatorTest {
         assertTrue(model.getRequired().contains("username"));
 
         final StringSchema username = (StringSchema) properties.get("username");
-        assertEquals((String) username.getPattern(), "(?![-._])[-._a-zA-Z0-9]{3,32}");
+        assertEquals((String) username.getPattern(), "^(?:(?![-._])[-._a-zA-Z0-9]{3,32})$");
 
         final IntegerSchema age = (IntegerSchema) properties.get("age");
         assertEquals(age.getMinimum(), new BigDecimal(13.0));
@@ -100,7 +100,7 @@ public class BeanValidatorTest {
         assertTrue(model.getRequired().contains("username"));
 
         final JsonSchema username = (JsonSchema) properties.get("username");
-        assertEquals(username.getPattern(), "(?![-._])[-._a-zA-Z0-9]{3,32}");
+        assertEquals(username.getPattern(), "^(?:(?![-._])[-._a-zA-Z0-9]{3,32})$");
 
         final JsonSchema age = (JsonSchema) properties.get("age");
         assertEquals(age.getMinimum(), new BigDecimal(13.0));
