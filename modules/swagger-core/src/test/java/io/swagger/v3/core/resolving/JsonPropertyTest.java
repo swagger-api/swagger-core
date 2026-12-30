@@ -1,13 +1,23 @@
 package io.swagger.v3.core.resolving;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.core.converter.AnnotatedType;
+import io.swagger.v3.core.converter.ModelConverterContextImpl;
 import io.swagger.v3.core.converter.ModelConverters;
+import io.swagger.v3.core.jackson.ModelResolver;
 import io.swagger.v3.core.matchers.SerializationMatchers;
 import io.swagger.v3.core.resolving.resources.User2169;
 import io.swagger.v3.core.resolving.resources.UserJsonPropertyWinsOverGetterPrefix;
+import io.swagger.v3.core.util.Json;
+import io.swagger.v3.core.util.Json31;
 import io.swagger.v3.oas.models.media.Schema;
 import org.testng.annotations.Test;
+import tools.jackson.databind.ObjectMapper;
 
+import java.util.List;
+
+import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
@@ -214,5 +224,66 @@ public class JsonPropertyTest {
         // Without an explicit name (@JsonProperty("") empty or absent), the heuristic must still
         // restore the raw member name.
         assertTrue(model.getProperties().containsKey("isdetermined"));
+    }
+
+    public static class SplitContact {
+        private String contact;
+
+        @JsonProperty(value = "read-contact", access = JsonProperty.Access.READ_ONLY)
+        public String getContact() {
+            return contact;
+        }
+
+        @JsonProperty(value = "write-contact", access = JsonProperty.Access.WRITE_ONLY)
+        public void setContact(String value) {
+            contact = value;
+        }
+    }
+
+    @Test
+    public void testSplitReadAndWritePropertyNamesInOpenApi31() {
+        assertSplitReadAndWritePropertyNames(Json31.mapper(), true);
+    }
+
+    @Test
+    public void testSplitReadAndWritePropertyNamesInOpenApi30() {
+        assertSplitReadAndWritePropertyNames(Json.mapper(), false);
+    }
+
+    @JsonIgnoreProperties("write-contact")
+    public static class IgnoredWriteContact extends SplitContact {
+    }
+
+    @Test
+    public void testIgnoredWritePropertyRemainsExcluded() {
+        ModelResolver resolver = new ModelResolver(Json31.mapper()).openapi31(true);
+        ModelConverterContextImpl context = new ModelConverterContextImpl(List.of(resolver));
+        Schema<?> schema = context.resolve(new AnnotatedType(IgnoredWriteContact.class));
+
+        assertEquals(schema.getProperties().size(), 1);
+        assertEquals(schema.getProperties().get("read-contact").getReadOnly(), Boolean.TRUE);
+        assertFalse(schema.getProperties().containsKey("write-contact"));
+    }
+
+    private void assertSplitReadAndWritePropertyNames(ObjectMapper mapper, boolean openapi31) {
+        SplitContact contact = mapper.readValue("{\"write-contact\":\"x\"}", SplitContact.class);
+        assertEquals(mapper.writeValueAsString(contact), "{\"read-contact\":\"x\"}");
+
+        ModelResolver resolver = new ModelResolver(mapper).openapi31(openapi31);
+        ModelConverterContextImpl context = new ModelConverterContextImpl(List.of(resolver));
+        Schema<?> schema = context.resolve(new AnnotatedType(SplitContact.class));
+
+        assertEquals(schema.getProperties().size(), 2);
+        Schema<?> readContact = schema.getProperties().get("read-contact");
+        Schema<?> writeContact = schema.getProperties().get("write-contact");
+        assertEquals(readContact.getReadOnly(), Boolean.TRUE);
+        assertEquals(writeContact.getWriteOnly(), Boolean.TRUE);
+        if (openapi31) {
+            assertTrue(readContact.getTypes().contains("string"));
+            assertTrue(writeContact.getTypes().contains("string"));
+        } else {
+            assertEquals(readContact.getType(), "string");
+            assertEquals(writeContact.getType(), "string");
+        }
     }
 }

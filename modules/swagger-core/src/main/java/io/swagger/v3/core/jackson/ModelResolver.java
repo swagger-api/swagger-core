@@ -662,7 +662,22 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
         List<Schema> props = new ArrayList<>();
         Map<String, Schema> modelProps = new LinkedHashMap<>();
 
-        List<BeanPropertyDefinition> properties = beanDesc.findProperties();
+        List<BeanPropertyDefinition> properties = new ArrayList<>(beanDesc.findProperties());
+        Set<String> propertyNames = new HashSet<>();
+        for (BeanPropertyDefinition prop : properties) {
+            propertyNames.add(prop.getName());
+        }
+        // The serialization model may omit an explicitly write-only property when its
+        // JSON name differs from that of the corresponding read-only accessor.
+        BeanDescription deserializationBeanDesc = _mapper._deserializationContext().introspectBeanDescription(type);
+        for (BeanPropertyDefinition prop : deserializationBeanDesc.findProperties()) {
+            if (prop.couldDeserialize()
+                    && prop instanceof POJOPropertyBuilder
+                    && ((POJOPropertyBuilder) prop).findAccess() == JsonProperty.Access.WRITE_ONLY
+                    && propertyNames.add(prop.getName())) {
+                properties.add(prop);
+            }
+        }
         List<String> ignoredProps = getIgnoredProperties(beanDesc);
         properties.removeIf(p -> ignoredProps.contains(p.getName()));
         for (BeanPropertyDefinition propDef : properties) {
