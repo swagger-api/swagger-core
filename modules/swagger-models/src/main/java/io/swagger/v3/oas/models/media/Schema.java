@@ -1239,28 +1239,17 @@ public class Schema<T> {
     }
 
     public void setRequired(List<String> required) {
-        List<String> list = new ArrayList<>();
-        if (required != null) {
-            for (String req : required) {
-                if ((this.properties == null || this.properties.containsKey(req)) && !list.contains(req)) {
-                    list.add(req);
-                }
-            }
+        if (required == null || required.isEmpty()) {
+            this.required = null;
+            return;
         }
+        List<String> list = new ArrayList<>(new LinkedHashSet<>(required));
         Collections.sort(list);
-        if (list.isEmpty()) {
-            list = null;
-        }
         this.required = list;
     }
 
     public Schema required(List<String> required) {
-        if (required == null) {
-            this.required = null;
-        } else {
-            this.required = new ArrayList<>(new LinkedHashSet<>(required));
-            Collections.sort(this.required);
-        }
+        setRequired(required);
         return this;
     }
 

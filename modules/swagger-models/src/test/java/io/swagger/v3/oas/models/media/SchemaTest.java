@@ -188,6 +188,25 @@ public class SchemaTest {
     }
 
     @Test
+    public void testSetRequiredDoesNotDependOnPropertiesOrder() {
+        Schema<Object> afterProperties = new Schema<>();
+        afterProperties.addProperty("id", new Schema<>());
+        afterProperties.setRequired(Arrays.asList("id", "missing"));
+
+        Schema<Object> beforeProperties = new Schema<>();
+        beforeProperties.setRequired(Arrays.asList("id", "missing"));
+        beforeProperties.addProperty("id", new Schema<>());
+
+        Schema<Object> fluent = new Schema<>();
+        fluent.addProperty("id", new Schema<>());
+        fluent.required(Arrays.asList("id", "missing"));
+
+        assertEquals(Arrays.asList("id", "missing"), afterProperties.getRequired());
+        assertEquals(afterProperties.getRequired(), beforeProperties.getRequired());
+        assertEquals(afterProperties.getRequired(), fluent.getRequired());
+    }
+
+    @Test
     public void testRequiredBuilderDeduplicates() {
         Schema<Object> schema = new Schema<>();
         schema.required(Arrays.asList("id", "name", "id"));
