@@ -822,6 +822,7 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
                     if (reResolvedProperty.isPresent()) {
                         property = reResolvedProperty.get();
                     }
+                    property = inlineEnumRefWithAllowableValues(property, ctxSchema, context);
 
                 } else if (Schema.SchemaResolution.ALL_OF.equals(resolvedSchemaResolution) || Schema.SchemaResolution.ALL_OF_REF.equals(resolvedSchemaResolution)) {
                     Optional<Schema> reResolvedProperty = AnnotationsUtils.getSchemaFromAnnotation(ctxSchema, annotatedType.getComponents(), null, openapi31, null, schemaResolution, context);
@@ -3676,6 +3677,32 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
                     (io.swagger.v3.oas.annotations.media.ArraySchema) annotation :
                     null;
         }
+    }
+
+    /**
+     * In OpenAPI 3.1 a {@code $ref} keeps its sibling keywords, so {@code @Schema(allowableValues = ...)} on a property
+     * whose enum is resolved as a reference adds the listed values next to the reference. allowableValues replaces the
+     * enum's values, so the property becomes an inline copy of the referenced enum schema with those values.
+     */
+    private Schema inlineEnumRefWithAllowableValues(Schema property, io.swagger.v3.oas.annotations.media.Schema ctxSchema,
+            ModelConverterContext context) {
+        if (!openapi31 || property == null || ctxSchema == null || ctxSchema.allowableValues().length == 0
+                || StringUtils.isBlank(property.get$ref())
+                || !property.get$ref().startsWith(Components.COMPONENTS_SCHEMAS_REF)) {
+            return property;
+        }
+        String refName = property.get$ref().substring(Components.COMPONENTS_SCHEMAS_REF.length());
+        Schema referenced = context.getDefinedModels().get(refName);
+        if (referenced == null || referenced.getEnum() == null || referenced.getEnum().isEmpty()) {
+            return property;
+        }
+        Schema inline = clone(referenced);
+        inline.set$ref(null);
+        inline.setEnum(null);
+        for (String value : ctxSchema.allowableValues()) {
+            inline.addEnumItemObject(value);
+        }
+        return inline;
     }
 
     /**
