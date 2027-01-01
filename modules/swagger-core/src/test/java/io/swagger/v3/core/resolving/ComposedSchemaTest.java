@@ -12,6 +12,7 @@ import io.swagger.v3.oas.models.media.ComposedSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import org.testng.annotations.Test;
 
+import java.util.Collections;
 import java.util.Map;
 
 import static org.testng.Assert.assertEquals;
@@ -142,5 +143,36 @@ public class ComposedSchemaTest {
         assertEquals(((ComposedSchema) properties.get("value")).getOneOf().size(), 2);
         assertEquals(((ComposedSchema)properties.get("value")).getOneOf().get(0).getType(), "string");
         assertEquals(((ComposedSchema)properties.get("value")).getOneOf().get(1).getType(), "number");
+    }
+
+    @Test
+    public void preservesExplicitTypeOnComposedEnumProperty() {
+        Schema model = new ModelConverters().readAll(ComposedEnumProperties.class).get("ComposedEnumProperties");
+        Map<String, Schema> properties = model.getProperties();
+        Schema<?> explicitType = properties.get("explicitType");
+        Schema<?> defaultType = properties.get("defaultType");
+
+        assertEquals(defaultType.getType(), "object");
+        assertEquals(explicitType.getOneOf(), defaultType.getOneOf());
+        assertEquals(explicitType.getOneOf().size(), 2);
+        assertEquals(explicitType.getOneOf().get(0).getEnum(), Collections.singletonList("STARTED"));
+        assertEquals(explicitType.getOneOf().get(1).getEnum(), Collections.singletonList("FINISHED"));
+        assertEquals(explicitType.getType(), "string");
+    }
+
+    static class ComposedEnumProperties {
+        @io.swagger.v3.oas.annotations.media.Schema(type = "string", oneOf = {StartEvent.class, EndEvent.class})
+        public String explicitType;
+
+        @io.swagger.v3.oas.annotations.media.Schema(oneOf = {StartEvent.class, EndEvent.class})
+        public String defaultType;
+    }
+
+    enum StartEvent {
+        STARTED
+    }
+
+    enum EndEvent {
+        FINISHED
     }
 }

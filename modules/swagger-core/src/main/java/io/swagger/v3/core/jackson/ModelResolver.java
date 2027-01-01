@@ -597,7 +597,9 @@ public class ModelResolver extends AbstractModelConverter implements ModelConver
         } else if (hasCompositionKeywords) {
             model = openapi31 ? new JsonSchema() : new ComposedSchema();
             model.name(name);
-            if (isExplicitObjectType()) {
+            if (!openapi31 && StringUtils.isNotBlank(resolvedSchemaAnnotation.type())) {
+                model.type(resolvedSchemaAnnotation.type());
+            } else if (isExplicitObjectType()) {
                 if (openapi31 && resolvedArrayAnnotation == null) {
                     model.addType("object");
                 } else {
